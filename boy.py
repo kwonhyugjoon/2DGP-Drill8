@@ -18,6 +18,33 @@ def left_down(event):
 def left_up(event):
     return event[0] == 'INPUT' and event[1].type == SDL_KEYUP and event[1].key == SDLK_LEFT
 
+class Auto_run:
+
+    def __init__(self, boy):
+        self.boy = boy
+
+    def enter(self, event):
+        self.boy.dir = self.boy.face_dir
+        self.boy.idle_start_time = get_time()
+
+    def exit(self, event):
+        pass
+
+    def do(self):
+        self.boy.frame = (self.boy.frame + 1) % 8
+        self.boy.x += self.boy.dir * 5
+        if self.boy.x < 50 or self.boy.x >750:
+            self.boy.face_dir *= -1
+            self.boy.dir *= -1
+        if get_time() - self.boy.idle_start_time > 5:
+            self.boy.state_machine.handle_state_event(('TIME_OUT', None))
+
+    def draw(self):
+        if self.boy.face_dir == 1:  # right
+            self.boy.image.clip_draw(self.boy.frame * 100, 100, 100, 100, self.boy.x, self.boy.y + 20, 150, 150)
+        else:  # face_dir == -1: # left
+            self.boy.image.clip_draw(self.boy.frame * 100, 0, 100, 100, self.boy.x, self.boy.y + 20, 150, 150)
+
 class Run:
 
     def __init__(self, boy):
@@ -99,12 +126,14 @@ class Boy:
         self.IDLE = Idle(self)
         self.SLEEP = Sleep(self)
         self.RUN = Run(self)
+        self.AUTO = Auto_run(self)
         self.state_machine = StateMachine(
             self.IDLE,
             {
                 self.SLEEP: {space_down: self.IDLE, right_down: self.RUN, left_down: self.RUN},
                 self.IDLE: {time_out: self.SLEEP, right_up: self.RUN, left_up: self.RUN, right_down: self.RUN, left_down: self.RUN},
                 self.RUN: {right_up: self.IDLE, left_up: self.IDLE, right_down: self.IDLE, left_down: self.IDLE},
+                self.AUTO:{}
             }
         )
 
